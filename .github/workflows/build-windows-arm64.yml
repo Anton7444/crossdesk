@@ -37,9 +37,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force $env:RUNNER_TEMP\pre | Out-Null
           Set-Location $env:RUNNER_TEMP\pre
-          Set-Content xmake.lua 'add_rules("mode.release")'
-          xmake f -c -p windows -a arm64 -m release -y
-          xmake require -y -v "--extra={configs={shared=false,tools=false},system=false}" dav1d==1.4.3
+          Set-Content xmake.lua 'add_rules("mode.release")
+          add_requires("dav1d 1.4.3", {system = false, configs = {shared = false, tools = false}})'
+          xmake f -c -p windows -a arm64 -m release -y -v
 
       - name: Configure
         run: xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
