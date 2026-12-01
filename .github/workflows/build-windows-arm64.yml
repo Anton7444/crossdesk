@@ -30,9 +30,16 @@ jobs:
         with:
           xmake-version: latest
 
-      - name: Configure
+      - name: Pre-install dav1d (MSVC needs C11 atomics)
+        shell: pwsh
         env:
           CL: "/std:c11 /experimental:c11atomics"
+        run: |
+          New-Item -ItemType Directory -Force $env:RUNNER_TEMP\pre | Out-Null
+          Set-Location $env:RUNNER_TEMP\pre
+          xmake require -y -v -p windows -a arm64 -m release "--extra={configs={shared=false,tools=false},system=false}" dav1d 1.4.3
+
+      - name: Configure
         run: xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
 
       - name: Build
