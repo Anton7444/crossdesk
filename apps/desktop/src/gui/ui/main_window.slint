@@ -1597,8 +1597,13 @@ export component MainWindow inherits Window {
         // and a row of device actions.
         Rectangle {
             x: 20px; y: 44px; width: parent.width - 40px; height: 36px;
+            pill-metrics := Text {
+                visible: false; accessible-role: none;
+                text: root.sel-conn.lan ? "LAN" : root.sel-available ? UiStrings.online : UiStrings.offline;
+                font-size: 12px; font-weight: 600;
+            }
             if root.sel >= 0: Rectangle {
-                x: 0px; y: 6px; width: pill-text.preferred-width + 34px; height: 24px;
+                x: 0px; y: 6px; width: pill-metrics.preferred-width + 34px; height: 24px;
                 border-radius: 12px;
                 background: root.sel-available ? #1c2940 : #e3e8f0;
                 Rectangle {
@@ -1614,7 +1619,7 @@ export component MainWindow inherits Window {
                 }
             }
             Text {
-                x: root.sel >= 0 ? pill-text.preferred-width + 34px + 12px : 0px;
+                x: root.sel >= 0 ? pill-metrics.preferred-width + 34px + 12px : 0px;
                 width: parent.width - self.x; height: parent.height;
                 text: root.sel >= 0 ? root.sel-conn.display-name : UiStrings.recent-connections;
                 font-size: 22px; font-weight: 600; color: WorkbenchStyle.text;
@@ -2375,7 +2380,7 @@ export component MainWindow inherits Window {
             }
             Text {
                 x: parent.width - 70px; y: 14px; width: 52px; height: 20px;
-                text: root.recent-connections.length; font-size: 12px;
+                text: "" + root.recent-connections.length; font-size: 12px;
                 color: WorkbenchStyle.muted; horizontal-alignment: right; vertical-alignment: center;
             }
             if root.recent-connections.length == 0: Text {
