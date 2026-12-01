@@ -31,6 +31,8 @@ jobs:
           xmake-version: latest
 
       - name: Configure
+        env:
+          CL: "/std:c11 /experimental:c11atomics"
         run: xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
 
       - name: Build
