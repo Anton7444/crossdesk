@@ -43,7 +43,15 @@ jobs:
           Get-Content $recipe | Select-String 'enable_asm|io.replace'
 
       - name: Configure
-        run: xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
+        shell: pwsh
+        run: |
+          # dependency downloads are flaky on hosted runners; retry (installed packages are kept)
+          for ($i = 1; $i -le 4; $i++) {
+            xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Host "configure attempt $i failed"
+          }
+          exit 1
 
       - name: Build
         run: xmake b -vy crossdesk
