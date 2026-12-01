@@ -36,10 +36,11 @@ jobs:
           xmake repo -u
           $recipe = "$env:XMAKE_GLOBALDIR\.xmake\repositories\xmake-repo\packages\d\dav1d\xmake.lua"
           $txt = Get-Content -Raw $recipe
-          if ($txt -notmatch 'enable_tests=false') { Write-Error "recipe layout changed"; Get-Content $recipe; exit 1 }
-          $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false", "-Dc_args=-D__has_include_next(x)=0'
+          if (($txt -notmatch 'enable_tests=false') -or ($txt -notmatch 'meson.install\(package, configs, opt\)')) { Write-Error "recipe layout changed"; Get-Content $recipe; exit 1 }
+          $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
+          $txt = $txt -replace 'meson.install\(package, configs, opt\)', 'io.replace("include/compat/msvc/stdatomic.h", "defined(__clang__) && __has_include_next(<stdatomic.h>)", "0", {plain = true}); meson.install(package, configs, opt)'
           Set-Content $recipe $txt
-          Get-Content $recipe | Select-String 'enable_asm'
+          Get-Content $recipe | Select-String 'enable_asm|io.replace'
 
       - name: Configure
         run: xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
