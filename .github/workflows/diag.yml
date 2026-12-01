@@ -13,9 +13,26 @@ jobs:
         with:
           xmake-version: latest
       - shell: pwsh
+        continue-on-error: true
         run: |
           xmake repo -u
-          xmake repo -l
-          xmake require --info dav1d
-          Get-ChildItem -Recurse C:\xmake_global -Filter xmake.lua -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\dav1d\\' } | Select-Object -ExpandProperty FullName
-          Get-ChildItem -Recurse "C:\hostedtoolcache\windows\xmake" -Filter xmake.lua -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\dav1d\\' } | Select-Object -ExpandProperty FullName
+          $recipe = "$env:XMAKE_GLOBALDIR\.xmake\repositories\xmake-repo\packages\d\dav1d\xmake.lua"
+          $txt = Get-Content -Raw $recipe
+          $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
+          $lua = @'
+          local hdr = path.join(os.curdir(), "include", "compat", "msvc", "stdatomic.h")
+          io.writefile(hdr, io.readfile(hdr):gsub("defined%(__clang__%) && __has_include_next%(<stdatomic.h>%)", "0"))
+          meson.install(package, configs, opt)
+          '@
+          $txt = $txt -replace 'meson.install\(package, configs, opt\)', $lua
+          Set-Content $recipe $txt
+          Write-Host "=== PATCHED RECIPE ==="
+          Get-Content $recipe | Select-Object -Last 30
+          New-Item -ItemType Directory -Force C:\t | Out-Null
+          Set-Location C:\t
+          Set-Content xmake.lua 'add_rules("mode.release")
+          add_requires("dav1d 1.4.3", {system = false, configs = {shared = false, tools = false}})'
+          xmake f -c -p windows -a arm64 -m release -y -v
+          Write-Host "=== AFTER ==="
+          Get-ChildItem -Recurse C:\xmake_global\.xmake\cache\packages -Filter install.txt | ForEach-Object { Write-Host $_.FullName; Get-Content $_.FullName -Tail 60 }
+          Get-ChildItem -Recurse C:\xmake_global\.xmake\cache\packages -Filter stdatomic.h | ForEach-Object { Write-Host $_.FullName; (Get-Content $_.FullName)[30..37] }
