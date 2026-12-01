@@ -38,9 +38,17 @@ jobs:
           $txt = Get-Content -Raw $recipe
           if (($txt -notmatch 'enable_tests=false') -or ($txt -notmatch 'meson.install\(package, configs, opt\)')) { Write-Error "recipe layout changed"; Get-Content $recipe; exit 1 }
           $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
-          $txt = $txt -replace 'meson.install\(package, configs, opt\)', 'io.replace("include/compat/msvc/stdatomic.h", "defined(__clang__) && __has_include_next(<stdatomic.h>)", "0", {plain = true}); meson.install(package, configs, opt)'
+          $lua = @'
+          local hdr = path.join(os.curdir(), "include", "compat", "msvc", "stdatomic.h")
+          local src = io.readfile(hdr)
+          local out, n = src:gsub("defined%(__clang__%) && __has_include_next%(<stdatomic.h>%)", "0")
+          if n == 0 then raise("dav1d stdatomic patch did not match in " .. hdr) end
+          io.writefile(hdr, out)
+          meson.install(package, configs, opt)
+          '@
+          $txt = $txt -replace 'meson.install\(package, configs, opt\)', ($lua -replace '\$', '$$$$')
           Set-Content $recipe $txt
-          Get-Content $recipe | Select-String 'enable_asm|io.replace'
+          Get-Content $recipe | Select-String 'enable_asm|stdatomic'
 
       - name: Configure
         shell: pwsh
