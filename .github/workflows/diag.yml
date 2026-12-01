@@ -1,5 +1,8 @@
 name: Diag
-on: workflow_dispatch
+on:
+  push:
+    branches: [ "windows-arm64" ]
+    paths: [ ".github/workflows/diag.yml" ]
 jobs:
   d:
     runs-on: windows-11-arm
