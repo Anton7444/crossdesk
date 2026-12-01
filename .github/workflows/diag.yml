@@ -21,7 +21,7 @@ jobs:
           $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
           $lua = @'
           local hdr = path.join(os.curdir(), "include", "compat", "msvc", "stdatomic.h")
-          io.writefile(hdr, io.readfile(hdr):gsub("defined%(__clang__%) && __has_include_next%(<stdatomic.h>%)", "0"))
+          io.writefile(hdr, (io.readfile(hdr):gsub("defined%(__clang__%) && __has_include_next%(<stdatomic.h>%)", "0")))
           meson.install(package, configs, opt)
           '@
           $txt = $txt -replace 'meson.install\(package, configs, opt\)', $lua
