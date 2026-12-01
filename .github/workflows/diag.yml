@@ -1,0 +1,18 @@
+name: Diag
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: windows-11-arm
+    env:
+      XMAKE_GLOBALDIR: C:\xmake_global
+    steps:
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+      - shell: pwsh
+        run: |
+          xmake repo -u
+          xmake repo -l
+          xmake require --info dav1d
+          Get-ChildItem -Recurse C:\xmake_global -Filter xmake.lua -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\dav1d\\' } | Select-Object -ExpandProperty FullName
+          Get-ChildItem -Recurse "C:\hostedtoolcache\windows\xmake" -Filter xmake.lua -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\dav1d\\' } | Select-Object -ExpandProperty FullName
