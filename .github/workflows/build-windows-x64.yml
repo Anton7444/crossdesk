@@ -60,3 +60,4 @@ jobs:
           name: crossdesk-windows-x64-${{ env.VERSION_NUM }}
           path: out
           if-no-files-found: error
+# rerun
