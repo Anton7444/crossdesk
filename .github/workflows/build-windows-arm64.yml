@@ -1,0 +1,51 @@
+name: Build Windows ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "windows-arm64" ]
+
+jobs:
+  build-windows-arm64:
+    runs-on: windows-11-arm
+    env:
+      VERSION_NUM: "1.4.3"
+      XMAKE_GLOBALDIR: C:\xmake_global
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Cache xmake packages
+        uses: actions/cache@v5
+        with:
+          path: C:\xmake_global\.xmake\packages
+          key: "${{ runner.os }}-arm64-xmake-${{ github.run_id }}"
+          restore-keys: |
+            ${{ runner.os }}-arm64-xmake-
+
+      - name: Install xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Configure
+        run: xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
+
+      - name: Build
+        run: xmake b -vy crossdesk
+
+      - name: Collect output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item -Recurse -Force build\windows\arm64\release\* out\
+          Get-ChildItem out | Select-Object Name, Length
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: crossdesk-windows-arm64-${{ env.VERSION_NUM }}
+          path: out
+          if-no-files-found: error
