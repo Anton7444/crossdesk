@@ -30,28 +30,11 @@ jobs:
         with:
           xmake-version: latest
 
-      - name: Patch dav1d recipe for MSVC ARM64
-        shell: pwsh
-        run: |
-          xmake repo -u
-          $recipe = "$env:XMAKE_GLOBALDIR\.xmake\repositories\xmake-repo\packages\d\dav1d\xmake.lua"
-          $txt = Get-Content -Raw $recipe
-          if (($txt -notmatch 'enable_tests=false') -or ($txt -notmatch 'meson.install\(package, configs, opt\)')) { Write-Error "recipe layout changed"; Get-Content $recipe; exit 1 }
-          $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
-          $lua = @'
-          local hdr = path.join(os.curdir(), "include", "compat", "msvc", "stdatomic.h")
-          local src = io.readfile(hdr)
-          local out, n = src:gsub("defined%(__clang__%) && __has_include_next%(<stdatomic.h>%)", "0")
-          if n == 0 then raise("dav1d stdatomic patch did not match in " .. hdr) end
-          io.writefile(hdr, out)
-          meson.install(package, configs, opt)
-          '@
-          $txt = $txt -replace 'meson.install\(package, configs, opt\)', ($lua -replace '\$', '$$$$')
-          Set-Content $recipe $txt
-          Get-Content $recipe | Select-String 'enable_asm|stdatomic'
-
       - name: Configure
         shell: pwsh
+        env:
+          # dav1d's MSVC compat stdatomic.h uses __has_include_next, unknown to cl
+          CL: "/D__has_include_next(x)=0"
         run: |
           # dependency downloads are flaky on hosted runners; retry (installed packages are kept)
           for ($i = 1; $i -le 4; $i++) {
