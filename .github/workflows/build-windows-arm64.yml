@@ -31,7 +31,7 @@ jobs:
           xmake-version: latest
 
       - name: Configure
-        timeout-minutes: 10
+        timeout-minutes: 35
         shell: pwsh
         run: |
           # dav1d 1.4.3 does not build with the MSVC ARM64 toolchain as packaged:
@@ -48,11 +48,12 @@ jobs:
           if ($txt -notmatch 'enable_asm') { Write-Error "dav1d recipe patch failed"; exit 1 }
           Set-Content $recipe $txt
 
-          # svt-av1: cpuinfo does not support windows/arm64; use USE_CPUINFO=OFF like mobile arm64 targets
+          # svt-av1: cpuinfo does not support windows/arm64, and MSVC cannot assemble .S in ASM_NEON
           $svt = "deps\submodules\minirtc\thirdparty\svt-av1\xmake.lua"
           $svtTxt = Get-Content -Raw $svt
           $svtTxt = $svtTxt -replace 'package:is_plat\("iphoneos", "android", "harmony"\)', '(package:is_plat("iphoneos", "android", "harmony") or (package:is_plat("windows") and package:is_arch("arm64")))'
-          if ($svtTxt -notmatch 'arm64') { Write-Error "svt-av1 recipe patch failed"; exit 1 }
+          $svtTxt = $svtTxt -replace 'table.insert\(configs, "-DUSE_CPUINFO=OFF"\)', 'table.insert(configs, "-DUSE_CPUINFO=OFF"); if package:is_plat("windows") and package:is_arch("arm64") then table.insert(configs, "-DCOMPILE_C_ONLY=ON") end'
+          if ($svtTxt -notmatch 'COMPILE_C_ONLY') { Write-Error "svt-av1 recipe patch failed"; exit 1 }
           Set-Content $svt $svtTxt
 
           for ($i = 1; $i -le 2; $i++) {
