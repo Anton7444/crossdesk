@@ -31,6 +31,7 @@ jobs:
           xmake-version: latest
 
       - name: Configure
+        timeout-minutes: 10
         shell: pwsh
         run: |
           # dav1d 1.4.3 does not build with the MSVC ARM64 toolchain as packaged:
@@ -54,8 +55,7 @@ jobs:
           if ($svtTxt -notmatch 'arm64') { Write-Error "svt-av1 recipe patch failed"; exit 1 }
           Set-Content $svt $svtTxt
 
-          # dependency downloads are flaky on hosted runners; retry (installed packages are kept)
-          for ($i = 1; $i -le 4; $i++) {
+          for ($i = 1; $i -le 2; $i++) {
             xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
             if ($LASTEXITCODE -eq 0) { exit 0 }
             Write-Host "configure attempt $i failed"
@@ -63,7 +63,7 @@ jobs:
           exit 1
 
       - name: Dump failed package install logs
-        if: failure()
+        if: always()
         shell: pwsh
         run: |
           Get-ChildItem -Recurse C:\xmake_global\.xmake\cache\packages -Filter install.txt -ErrorAction SilentlyContinue | ForEach-Object {
