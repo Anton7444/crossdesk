@@ -32,10 +32,20 @@ jobs:
 
       - name: Configure
         shell: pwsh
-        env:
-          # dav1d's MSVC compat stdatomic.h uses __has_include_next, unknown to cl
-          CL: "/D__has_include_next(x)=0"
         run: |
+          # dav1d 1.4.3 does not build with the MSVC ARM64 toolchain as packaged:
+          # disable its (armasm) assembly and neutralise the __has_include_next check.
+          xmake repo -u
+          $recipe = "$env:XMAKE_GLOBALDIR\.xmake\repositories\xmake-repo\packages\d\dav1d\xmake.lua"
+          $txt = Get-Content -Raw $recipe
+          $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
+          $lua = @'
+          local hdr = path.join(os.curdir(), "include", "compat", "msvc", "stdatomic.h")
+          io.writefile(hdr, (io.readfile(hdr):gsub("defined%(__clang__%) && __has_include_next%(<stdatomic.h>%)", "0")))
+          meson.install(package, configs, opt)
+          '@
+          $txt = $txt -replace 'meson.install\(package, configs, opt\)', $lua
+          Set-Content $recipe $txt
           # dependency downloads are flaky on hosted runners; retry (installed packages are kept)
           for ($i = 1; $i -le 4; $i++) {
             xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
