@@ -46,6 +46,14 @@ jobs:
           $txt = $txt -replace 'meson.install\(package, configs, opt\)', $lua
           if ($txt -notmatch 'enable_asm') { Write-Error "dav1d recipe patch failed"; exit 1 }
           Set-Content $recipe $txt
+
+          # svt-av1: cpuinfo does not support windows/arm64; use USE_CPUINFO=OFF like mobile arm64 targets
+          $svt = "deps\submodules\minirtc\thirdparty\svt-av1\xmake.lua"
+          $svtTxt = Get-Content -Raw $svt
+          $svtTxt = $svtTxt -replace 'package:is_plat\("iphoneos", "android", "harmony"\)', '(package:is_plat("iphoneos", "android", "harmony") or (package:is_plat("windows") and package:is_arch("arm64")))'
+          if ($svtTxt -notmatch 'arm64') { Write-Error "svt-av1 recipe patch failed"; exit 1 }
+          Set-Content $svt $svtTxt
+
           # dependency downloads are flaky on hosted runners; retry (installed packages are kept)
           for ($i = 1; $i -le 4; $i++) {
             xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
@@ -53,6 +61,15 @@ jobs:
             Write-Host "configure attempt $i failed"
           }
           exit 1
+
+      - name: Dump failed package install logs
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse C:\xmake_global\.xmake\cache\packages -Filter install.txt -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "=== $($_.FullName) ==="
+            Get-Content $_.FullName -Tail 80
+          }
 
       - name: Build
         run: xmake b -vy crossdesk
