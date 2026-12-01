@@ -26,6 +26,17 @@ jobs:
       - name: Configure
         shell: pwsh
         run: |
+          # newer MSVC rejects dav1d 1.4.3's compat stdatomic.h (__has_include_next)
+          $recipe = "deps\submodules\minirtc\thirdparty\dav1d\xmake.lua"
+          $txt = Get-Content -Raw $recipe
+          $lua = @'
+          local hdr = path.join(os.curdir(), "include", "compat", "msvc", "stdatomic.h")
+          io.writefile(hdr, (io.readfile(hdr):gsub("defined%(__clang__%) && __has_include_next%(<stdatomic.h>%)", "0")))
+          meson.install(package, configs, opt)
+          '@
+          $txt = $txt -replace 'meson.install\(package, configs, opt\)', $lua
+          if ($txt -notmatch 'gsub') { Write-Error "dav1d recipe patch failed"; exit 1 }
+          Set-Content $recipe $txt
           for ($i = 1; $i -le 4; $i++) {
             xmake f -c -p windows -a x64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
             if ($LASTEXITCODE -eq 0) { exit 0 }
