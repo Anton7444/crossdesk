@@ -39,6 +39,12 @@ jobs:
           Set-Location $env:RUNNER_TEMP\pre
           Set-Content xmake.lua 'add_rules("mode.release")
           add_requires("dav1d 1.4.3", {system = false, configs = {shared = false, tools = false}})'
+          xmake repo -u
+          $recipe = "$env:XMAKE_GLOBALDIR\.xmake\repositories\xmake-repo\packages\d\dav1d\xmake.lua"
+          $txt = Get-Content -Raw $recipe
+          if ($txt -notmatch 'enable_tests=false') { Write-Error "recipe layout changed"; Get-Content $recipe; exit 1 }
+          $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
+          Set-Content $recipe $txt
           xmake f -c -p windows -a arm64 -m release -y -v
 
       - name: Configure
