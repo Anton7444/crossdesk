@@ -1,0 +1,51 @@
+name: Build Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "windows-arm64" ]
+    paths: [ ".github/workflows/build-windows-x64.yml" ]
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-2025
+    env:
+      VERSION_NUM: "1.4.3"
+      XMAKE_GLOBALDIR: C:\xmake_global
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Install xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          for ($i = 1; $i -le 4; $i++) {
+            xmake f -c -p windows -a x64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Host "configure attempt $i failed"
+          }
+          exit 1
+
+      - name: Build
+        run: xmake b -vy crossdesk
+
+      - name: Collect output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item -Recurse -Force build\windows\x64\release\* out\
+          Get-ChildItem out | Select-Object Name, Length
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: crossdesk-windows-x64-${{ env.VERSION_NUM }}
+          path: out
+          if-no-files-found: error
