@@ -39,7 +39,7 @@ jobs:
           Set-Location $env:RUNNER_TEMP\pre
           Set-Content xmake.lua 'add_rules("mode.release")'
           xmake f -c -p windows -a arm64 -m release -y
-          xmake require -y -v "--extra={configs={shared=false,tools=false},system=false}" dav1d 1.4.3
+          xmake require -y -v "--extra={configs={shared=false,tools=false},system=false}" dav1d==1.4.3
 
       - name: Configure
         run: xmake f -c -p windows -a arm64 -m release --CROSSDESK_VERSION=$env:VERSION_NUM --USE_CUDA=false -y
