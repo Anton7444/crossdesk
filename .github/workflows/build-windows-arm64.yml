@@ -35,8 +35,7 @@ jobs:
         run: |
           # dav1d 1.4.3 does not build with the MSVC ARM64 toolchain as packaged:
           # disable its (armasm) assembly and neutralise the __has_include_next check.
-          xmake repo -u
-          $recipe = "$env:XMAKE_GLOBALDIR\.xmake\repositories\xmake-repo\packages\d\dav1d\xmake.lua"
+          $recipe = "deps\submodules\minirtc\thirdparty\dav1d\xmake.lua"
           $txt = Get-Content -Raw $recipe
           $txt = $txt -replace '-Denable_tests=false', '-Denable_tests=false", "-Denable_asm=false'
           $lua = @'
@@ -45,6 +44,7 @@ jobs:
           meson.install(package, configs, opt)
           '@
           $txt = $txt -replace 'meson.install\(package, configs, opt\)', $lua
+          if ($txt -notmatch 'enable_asm') { Write-Error "dav1d recipe patch failed"; exit 1 }
           Set-Content $recipe $txt
           # dependency downloads are flaky on hosted runners; retry (installed packages are kept)
           for ($i = 1; $i -le 4; $i++) {
